@@ -47,6 +47,15 @@ seed_builtin_presets() {
             fi
             cp -a "$preset_dir" "$BUILTIN_PRESETS_DST/"
         done
+        # On a git clone install ./configs is the checkout itself and _builtin
+        # is tracked. This container runs as root and cp -a keeps the image's
+        # root:root, so the next `git pull` as the install user cannot write
+        # into these folders and stops halfway through. Mirror the owner of
+        # the ./configs mount instead, as host-init/init.sh does for
+        # ~/.qlsm-ssh. Runs on every start, so it also repairs installs that
+        # are already root-owned.
+        chown -R --reference=/app/configs "$BUILTIN_PRESETS_DST" \
+            || echo "[entrypoint] WARNING: could not give $BUILTIN_PRESETS_DST the owner of /app/configs"
     fi
 }
 
